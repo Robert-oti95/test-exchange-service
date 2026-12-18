@@ -1,77 +1,166 @@
-# Desafío Técnico – API de Tipo de Cambio
+# Test Exchange Service
 
-## Descripción
+Microservicio REST para realizar conversiones de monedas utilizando tasas de cambio obtenidas desde [ExchangeRate-API](https://www.exchangerate-api.com/).
 
-Microservicio en Java para consumir un servicio externo de tipo de cambio y exponer una API REST que permita convertir montos entre distintas monedas.
+## Tecnologías utilizadas
 
----
+- Java 17
+- Spring Boot 4.0.6
+- Spring Web MVC
+- Spring Data JPA
+- Spring Cloud OpenFeign
+- H2 Database
+- Maven
+- ExchangeRate-API
 
-## Stack Tecnológico
+## Arquitectura del proyecto
 
-| Tecnología | Versión |
-|---|---|
-| Java | 17 |
-| Spring Boot | 4.0.6 |
-| Spring Cloud OpenFeign | 2025.1.1 |
-| H2 (base de datos en memoria) | Runtime |
-| Spring Data JPA | Incluido |
-| Lombok | Incluido |
-| Maven | Wrapper incluido |
+El proyecto utiliza una arquitectura basada en Domain-Driven Design (DDD), organizada en las siguientes capas:
 
----
-
-## Lo que ya está configurado
-
-### Cliente HTTP externo (OpenFeign)
-
-El cliente Feign ya está implementado y apuntando a la API pública de tipo de cambio:
-
-- **Interfaz:** `infrastructure/external/ExchangeRateApiClient.java`
-- **DTO de respuesta:** `infrastructure/external/dto/ExchangeRateApiResponse.java`
-- **API usada:** `https://v6.exchangerate-api.com/v6`
-- **Endpoint:** `GET /{apiKey}/latest/{baseCurrency}`
-
-La clase principal ya tiene habilitado `@EnableFeignClients`.
-
-### Base de datos H2
-
-Datasource, JPA y consola H2 listos en `application.yaml`:
-
-| Parámetro | Valor |
-|---|---|
-| JDBC URL | `jdbc:h2:mem:testdb` |
-| Usuario | `sa` |
-| Password | `password` |
-| Consola | `http://localhost:8080/h2-console` |
-| DDL | `update` (auto-creación de tablas) |
-
-### Estructura de paquetes sugerida
-
-```
-pe.test.exchange
-├── domain
-│   ├── model           ← Entidades JPA
-│   ├── repository      ← Interfaces de repositorio
-│   ├── service         ← Contratos de dominio
-│   └── exception       ← Excepciones de dominio
-├── application
-│   ├── controller      ← Endpoints REST
-│   ├── service         ← Lógica de aplicación
-│   └── dto             ← Request / Response
-└── infrastructure
-    ├── external        ← Cliente Feign (YA IMPLEMENTADO)
-    └── persistence     ← Implementaciones de repositorio
+```text
+src/main/java/pe/test/exchange/
+│
+├── application/
+│   ├── controller/
+│   ├── dto/
+│   ├── mapper/
+│   ├── port/
+│   │   └── out/
+│   └── service/
+│
+├── domain/
+│   ├── exception/
+│   ├── model/
+│   ├── repository/
+│   └── service/
+│
+└── infrastructure/
+    ├── config/
+    ├── external/
+    │   └── dto/
+    └── persistence/
+        ├── adapter/
+        ├── entity/
+        └── repository/
 ```
 
----
+## Requisitos previos
 
-## Lo que debes implementar
+Antes de ejecutar el proyecto, asegúrate de tener instalado:
 
-### 1. Endpoint de conversión
+- Java JDK 17 o superior.
+- Maven (opcional, porque el proyecto incluye Maven Wrapper).
+- Una API Key de [ExchangeRate-API](https://www.exchangerate-api.com/).
 
-Exponer `POST /api/conversion` con el siguiente contrato:
+Puedes verificar la versión de Java ejecutando:
 
-**Request:**
+```bash
+java -version
+```
+
+## Configuración
+
+El proyecto requiere configurar la variable de entorno `EXCHANGE_RATE_API_KEY` para conectarse con ExchangeRate-API.
+
+### Windows PowerShell
+
+```powershell
+$env:EXCHANGE_RATE_API_KEY="TU_API_KEY"
+```
+
+### Linux / macOS
+
+```bash
+export EXCHANGE_RATE_API_KEY="TU_API_KEY"
+```
+
+Reemplaza `TU_API_KEY` por tu clave real.
+
+La configuración se encuentra en `application.yaml`:
+
+```yaml
+exchange-rate:
+  api:
+    base-url: https://v6.exchangerate-api.com/v6
+    key: ${EXCHANGE_RATE_API_KEY}
+```
+
+## Instalación y ejecución
+
+Clona el repositorio:
+
+```bash
+git clone URL_DEL_REPOSITORIO
+```
+
+Ingresa a la carpeta del proyecto:
+
+```bash
+cd test-exchange-service-main
+```
+
+### Compilar el proyecto
+
+En Windows:
+
+```powershell
+.\mvnw.cmd clean install
+```
+
+En Linux / macOS:
+
+```bash
+./mvnw clean install
+```
+
+### Ejecutar el microservicio
+
+En Windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+En Linux / macOS:
+
+```bash
+./mvnw spring-boot:run
+```
+
+Por defecto, el servicio estará disponible en:
+
+```text
+http://localhost:8080
+```
+
+## API REST
+
+### Conversión de monedas
+
+Realiza la conversión de un monto entre dos monedas utilizando el tipo de cambio proporcionado por ExchangeRate-API.
+
+**Endpoint:**
+
+```http
+POST /api/conversion
+```
+
+**URL completa:**
+
+```text
+http://localhost:8080/api/conversion
+```
+
+### Request
+
+**Headers:**
+
+```http
+Content-Type: application/json
+```
+
+**Body:**
+
 ```json
 {
   "monto": 100,
@@ -80,51 +169,118 @@ Exponer `POST /api/conversion` con el siguiente contrato:
 }
 ```
 
-**Response:**
+### Response
+
+**HTTP Status:**
+
+```http
+200 OK
+```
+
+**Body:**
+
 ```json
 {
   "monto": 100,
-  "montoConvertido": 370.00,
+  "montoConvertido": 347.01,
   "monedaOrigen": "USD",
   "monedaDestino": "PEN",
-  "tipoCambio": 3.70
+  "tipoCambio": 3.4701,
+  "fechaOperacion": "2026-12-18T16:14:37.7034813"
 }
 ```
 
-### 2. Integración con el cliente Feign existente
+> Los valores del tipo de cambio y del monto convertido son ilustrativos. El resultado real dependerá de la tasa obtenida desde el proveedor externo.
 
-Usar `ExchangeRateApiClient` para obtener el tipo de cambio real desde:
+### Ejemplo utilizando PowerShell
 
+```powershell
+$body = @{
+    monto = 100
+    monedaOrigen = "USD"
+    monedaDestino = "PEN"
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+    -Uri "http://localhost:8080/api/conversion" `
+    -Method POST `
+    -ContentType "application/json" `
+    -Body $body
 ```
-https://v6.exchangerate-api.com/v6/{apiKey}/latest/{baseCurrency}
-```
 
-La API key ya está configurada en `application.yaml` bajo `exchange-rate.api.key`.
-
-### 3. Persistencia
-
-Almacenar cada conversión en H2 con los siguientes datos:
-
-- Monto original
-- Moneda origen / destino
-- Tipo de cambio aplicado
-- Monto convertido
-- Fecha de la operación
-
----
-
-## Consideraciones de Diseño
-
-- Aplicar **Domain-Driven Design (DDD)** con separación clara de capas
-- Manejo adecuado de errores (moneda inválida, servicio externo no disponible)
-- Código limpio y mantenible
-
----
-
-## Cómo ejecutar
+### Ejemplo utilizando cURL
 
 ```bash
-./mvnw spring-boot:run
+curl -X POST "http://localhost:8080/api/conversion" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "monto": 100,
+    "monedaOrigen": "USD",
+    "monedaDestino": "PEN"
+  }'
 ```
 
-La aplicación levanta en `http://localhost:8080`.
+## Base de datos H2
+
+El proyecto utiliza H2 como base de datos en memoria.
+
+**Consola H2:**
+
+```text
+http://localhost:8080/h2-console
+```
+
+**Configuración de conexión:**
+
+| Propiedad | Valor |
+|---|---|
+| JDBC URL | `jdbc:h2:mem:testdb` |
+| User Name | `sa` |
+| Password | `password` |
+| Driver Class | `org.h2.Driver` |
+
+### Consultar conversiones registradas
+
+```sql
+SELECT
+    ID,
+    MONTO,
+    MONEDA_ORIGEN,
+    MONEDA_DESTINO,
+    TIPO_CAMBIO,
+    MONTO_CONVERTIDO,
+    FECHA_OPERACION
+FROM CONVERSIONS
+ORDER BY FECHA_OPERACION DESC;
+```
+
+> Al utilizar una base de datos en memoria, los registros se pierden cuando se detiene la aplicación.
+
+## Validaciones
+
+El endpoint valida los datos recibidos:
+
+- El monto es obligatorio.
+- El monto debe ser mayor que cero.
+- La moneda de origen es obligatoria.
+- La moneda de destino es obligatoria.
+- Los códigos de moneda deben contener exactamente tres letras.
+
+## Integración externa
+
+El microservicio utiliza Spring Cloud OpenFeign para consumir ExchangeRate-API.
+
+La consulta obtiene las tasas de cambio correspondientes a la moneda de origen y utiliza la tasa de la moneda destino para realizar la conversión.
+
+Cuando la moneda de origen y destino son iguales, el tipo de cambio es `1`, por lo que no se necesita consultar al proveedor externo.
+
+## Seguridad
+
+- No publiques tu API Key en repositorios.
+- Configura las credenciales mediante variables de entorno.
+- No incluyas archivos con credenciales en Git.
+- Si una clave se expone, reemplázala desde el proveedor.
+
+## Autor
+
+Proyecto de implementación de un microservicio de conversión de monedas utilizando Spring Boot y arquitectura DDD.
