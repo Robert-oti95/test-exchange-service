@@ -17,10 +17,34 @@ spring:
       enabled: true
       path: /h2-console
 
+  cloud:
+    openfeign:
+      client:
+        config:
+          exchangeRateApi:
+            connectTimeout: 3000
+            readTimeout: 5000
+
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true
+
 exchange-rate:
   api:
     base-url: https://v6.exchangerate-api.com/v6
     key: ${EXCHANGE_RATE_API_KEY}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      exchangeRateApi:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
 
 
 #Abre http://localhost:8080/h2-console
