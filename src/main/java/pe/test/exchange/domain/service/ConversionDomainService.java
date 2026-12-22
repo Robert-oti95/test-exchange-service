@@ -4,6 +4,8 @@ package pe.test.exchange.domain.service;
 import pe.test.exchange.domain.model.Conversion;
 import pe.test.exchange.domain.model.ExchangeRate;
 import pe.test.exchange.domain.model.CurrencyCode;
+import pe.test.exchange.domain.exception.InvalidAmountException;
+import pe.test.exchange.domain.exception.InvalidCurrencyException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -19,15 +21,15 @@ public class ConversionDomainService {
     ) {
 
         if (monto == null || monto.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
-                "Amount must be greater than zero"
+            throw new InvalidAmountException(
+                "El monto debe ser mayor que cero"
             );
         }
 
         if (!monedaOrigen.equals(exchangeRate.monedaOrigen())
-                || !monedaDestino.equals(exchangeRate.monedaDestino())) {
-            throw new IllegalArgumentException(
-                "Exchange rate currencies do not match"
+        || !monedaDestino.equals(exchangeRate.monedaDestino())) {
+            throw new InvalidCurrencyException(
+                "Las monedas no coinciden con la tasa de cambio"
             );
         }
 
